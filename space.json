@@ -1,0 +1,8 @@
+{
+  "description": "A gamified Indian Polity learning website that teaches Constitution Articles and Schedules through memory tricks, lecture-wise levels, and PYQ tests.",
+  "entry": "client/dist/index.html",
+  "name": "Polity Articles Game",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "polity-articles-game"
+}
