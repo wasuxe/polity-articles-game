@@ -32,6 +32,16 @@ function userId(): string {
   }
 }
 
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -43,11 +53,12 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const message =
-      data && typeof data === "object" && "error" in data && typeof (data as { error: unknown }).error === "string"
-        ? (data as { error: string }).error
-        : `Request failed (${res.status})`;
-    throw new Error(message);
+    const body = data && typeof data === "object" ? (data as { error?: unknown; code?: unknown }) : null;
+    const message = body && typeof body.error === "string"
+      ? body.error
+      : `Server se sahi jawab nahi aaya (${res.status}). Ho sakta hai Vercel mein Root Directory "vercel" set na ho, isliye /api chal hi nahi raha.`;
+    const code = body && typeof body.code === "string" ? body.code : "api_unreachable";
+    throw new ApiError(message, res.status, code);
   }
   return data as T;
 }

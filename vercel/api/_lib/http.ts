@@ -75,11 +75,23 @@ export async function handle(res: ApiResponse, fn: () => Promise<void>): Promise
     await fn();
   } catch (err) {
     if (err instanceof ConfigError) {
-      res.status(503).json({ error: err.message });
+      res.status(503).json({ error: err.message, code: "database_not_configured" });
+      return;
+    }
+    // Postgres 42P01 = relation does not exist: Neon is connected but the
+    // one-time /api/setup has not created the tables yet.
+    const pgCode = (err as { code?: unknown })?.code
+      ?? (err as { cause?: { code?: unknown } })?.cause?.code;
+    const msg = err instanceof Error ? err.message : String(err);
+    if (pgCode === "42P01" || /relation .* does not exist/i.test(msg)) {
+      res.status(503).json({
+        error: "Database jud gaya hai lekin tables abhi bane nahi hain. Ek baar /api/setup chalao (SETUP_SECRET ke saath), phir page refresh karo. Steps README-VERCEL.md mein hain.",
+        code: "tables_missing",
+      });
       return;
     }
     console.error("API error:", err);
-    res.status(500).json({ error: "Something went wrong on the server. Please try again." });
+    res.status(500).json({ error: "Something went wrong on the server. Please try again.", code: "server_error" });
   }
 }
 

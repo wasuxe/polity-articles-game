@@ -5,7 +5,7 @@ import {
   Layers, ListOrdered, Lock, Medal, RotateCcw, Search, Sparkles, Star,
   Target, Timer, Trophy, X, Zap,
 } from "lucide-react";
-import { api, type ApiResponse } from "./api";
+import { api, ApiError, type ApiResponse } from "./api";
 import { ARTICLES, LECTURES, SCHEDULES, SCHEDULE_MNEMONIC, type ArticleCard, type Lecture } from "./data/content";
 import { PYQS, type Pyq } from "./data/pyqs";
 
@@ -136,7 +136,7 @@ export function App() {
   const [view, setView] = useState<View>({ name: "home" });
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null);
   const [saveError, setSaveError] = useState("");
-  const stateQ = useQuery({ queryKey: ["state"], queryFn: () => api.getState({}) });
+  const stateQ = useQuery({ queryKey: ["state"], queryFn: () => api.getState({}), retry: 1 });
 
   // Attempts/mistakes waiting to be saved. A failed save keeps them here
   // and the next commit (or the retry button) sends them again — the
@@ -260,11 +260,29 @@ export function App() {
       )}
       <main className="mx-auto w-full max-w-3xl px-4 pb-16">
         {stateQ.isPending && <p className="py-16 text-center font-display text-lg">Game load ho raha hai…</p>}
-        {stateQ.error && (
-          <div className="py-16 text-center">
-            <p className="font-display text-lg">Progress load nahi ho paya.</p>
-            <button type="button" onClick={() => stateQ.refetch()} className="mt-4 rounded-full bg-[var(--accent)] px-5 py-2 font-display font-bold text-[var(--on-accent)]">
-              Dobara try karo
+        {stateQ.error && !stateQ.data && (
+          <div role="alert" className="mx-auto mt-10 max-w-md rounded-2xl border border-red-300 bg-red-50 px-5 py-6 text-left text-red-950 dark:border-red-800 dark:bg-red-950 dark:text-red-50">
+            <p className="font-display text-xl font-bold">Game load nahi ho paya 😕</p>
+            <p className="mt-2 text-sm">
+              {stateQ.error instanceof ApiError && stateQ.error.code === "database_not_configured"
+                ? "Server par database (Neon) abhi juda hi nahi hai, isliye progress load nahi ho raha."
+                : stateQ.error instanceof ApiError && stateQ.error.code === "tables_missing"
+                  ? "Database jud gaya hai, lekin tables abhi bane nahi hain — ek baar setup chalana baaki hai."
+                  : "Server se progress load nahi ho paya."}
+            </p>
+            <p className="mt-2 break-words rounded-lg bg-white/60 px-3 py-2 text-xs dark:bg-black/30">
+              {stateQ.error instanceof Error ? stateQ.error.message : "Unknown error"}
+            </p>
+            <p className="mt-3 text-sm font-semibold">Deployment check karo (site owner ke liye):</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
+              <li>Vercel project mein <b>Root Directory = vercel</b> set hai?</li>
+              <li>Marketplace se <b>Neon Postgres</b> add kiya hai? (DATABASE_URL apne aap judta hai)</li>
+              <li><b>SETUP_SECRET</b> environment variable set karke redeploy kiya?</li>
+              <li>Ek baar <b>/api/setup</b> chalaya? (README-VERCEL.md mein exact command hai)</li>
+            </ol>
+            <button type="button" disabled={stateQ.isFetching} onClick={() => stateQ.refetch()}
+              className="mt-4 w-full rounded-full bg-[var(--accent)] px-5 py-3 font-display font-bold text-[var(--on-accent)] disabled:opacity-60">
+              {stateQ.isFetching ? "Try kar raha hai…" : "Dobara try karo"}
             </button>
           </div>
         )}
