@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ConfigError } from "./db.js";
+import { ConfigError, ensureTables } from "./db.js";
 
 // Minimal structural types for Vercel's Node (req, res) handlers, so the
 // API needs no extra type dependency.
@@ -69,23 +69,40 @@ export function parseBody<T>(req: ApiRequest, res: ApiResponse, schema: z.ZodTyp
   return parsed.data;
 }
 
-/** Run a handler body, mapping known failures to clean JSON errors. */
+function isTablesMissing(err: unknown): boolean {
+  // Postgres 42P01 = relation does not exist.
+  const pgCode = (err as { code?: unknown })?.code
+    ?? (err as { cause?: { code?: unknown } })?.cause?.code;
+  const msg = err instanceof Error ? err.message : String(err);
+  return pgCode === "42P01" || /relation .* does not exist/i.test(msg);
+}
+
+/**
+ * Run a handler body, mapping known failures to clean JSON errors.
+ * Tables are created automatically on first use (once per cold start),
+ * so no manual /api/setup step is needed after deploying. If a query
+ * still hits a missing table (e.g. tables dropped mid-flight), the DDL
+ * is re-run and the handler retried once — writes are idempotent by
+ * client id, so the retry cannot duplicate attempts/mistakes.
+ */
 export async function handle(res: ApiResponse, fn: () => Promise<void>): Promise<void> {
   try {
-    await fn();
+    await ensureTables();
+    try {
+      await fn();
+    } catch (err) {
+      if (!isTablesMissing(err)) throw err;
+      await ensureTables(true);
+      await fn();
+    }
   } catch (err) {
     if (err instanceof ConfigError) {
       res.status(503).json({ error: err.message, code: "database_not_configured" });
       return;
     }
-    // Postgres 42P01 = relation does not exist: Neon is connected but the
-    // one-time /api/setup has not created the tables yet.
-    const pgCode = (err as { code?: unknown })?.code
-      ?? (err as { cause?: { code?: unknown } })?.cause?.code;
-    const msg = err instanceof Error ? err.message : String(err);
-    if (pgCode === "42P01" || /relation .* does not exist/i.test(msg)) {
+    if (isTablesMissing(err)) {
       res.status(503).json({
-        error: "Database jud gaya hai lekin tables abhi bane nahi hain. Ek baar /api/setup chalao (SETUP_SECRET ke saath), phir page refresh karo. Steps README-VERCEL.md mein hain.",
+        error: "Database jud gaya hai lekin tables abhi ban nahi paye. Ek minute ruk kar page refresh karo — tables apne aap bante hain, koi command chalane ki zaroorat nahi hai.",
         code: "tables_missing",
       });
       return;

@@ -17,21 +17,19 @@ profile; real accounts can replace this later.
    Framework preset: Vite (auto-detected from `vercel.json`).
 3. **Add Neon Postgres** — in the project, Storage tab → Marketplace →
    Neon. This sets `DATABASE_URL` automatically.
-4. **Set `SETUP_SECRET`** — Project Settings → Environment Variables →
-   add `SETUP_SECRET` with any long random string you choose.
-5. **Deploy** (or redeploy after adding the env vars).
-6. **Create the tables once** — run this with your secret and your
-   deployed URL:
-
-   ```bash
-   curl -X POST https://YOUR-DEPLOYMENT.vercel.app/api/setup \
-     -H "x-setup-secret: YOUR_SETUP_SECRET"
-   ```
-
-   It is idempotent — safe to run again; existing data is never dropped.
-7. Open the site, play a flashcard round, reload — XP and progress should
+4. **Deploy** (or redeploy after adding Neon). That's it — the database
+   tables are created **automatically** the first time the site's API is
+   used. No setup command, no secret, nothing to run by hand.
+5. Open the site, play a flashcard round, reload — XP and progress should
    still be there. That proves the database leg works end to end.
-8. Optional: add a custom domain in Project Settings → Domains.
+6. Optional: add a custom domain in Project Settings → Domains.
+
+### Optional: manual setup endpoint
+
+`POST /api/setup` still exists as a fallback (it runs the same idempotent
+table-creation DDL). It is guarded by a `SETUP_SECRET` environment
+variable sent as the `x-setup-secret` header; without that variable the
+endpoint is disabled. You do not need it for a normal deploy.
 
 ## Honest limits
 

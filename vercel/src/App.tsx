@@ -267,7 +267,7 @@ export function App() {
               {stateQ.error instanceof ApiError && stateQ.error.code === "database_not_configured"
                 ? "Server par database (Neon) abhi juda hi nahi hai, isliye progress load nahi ho raha."
                 : stateQ.error instanceof ApiError && stateQ.error.code === "tables_missing"
-                  ? "Database jud gaya hai, lekin tables abhi bane nahi hain — ek baar setup chalana baaki hai."
+                  ? "Database jud gaya hai, lekin tables abhi ban nahi paye — ek minute ruk kar Dobara try karo, tables apne aap bante hain."
                   : "Server se progress load nahi ho paya."}
             </p>
             <p className="mt-2 break-words rounded-lg bg-white/60 px-3 py-2 text-xs dark:bg-black/30">
@@ -277,8 +277,7 @@ export function App() {
             <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
               <li>Vercel project mein <b>Root Directory = vercel</b> set hai?</li>
               <li>Marketplace se <b>Neon Postgres</b> add kiya hai? (DATABASE_URL apne aap judta hai)</li>
-              <li><b>SETUP_SECRET</b> environment variable set karke redeploy kiya?</li>
-              <li>Ek baar <b>/api/setup</b> chalaya? (README-VERCEL.md mein exact command hai)</li>
+              <li>Neon add karne ke baad <b>redeploy</b> kiya hai? (Tables pehle use par apne aap ban jate hain — koi command nahi chalani.)</li>
             </ol>
             <button type="button" disabled={stateQ.isFetching} onClick={() => stateQ.refetch()}
               className="mt-4 w-full rounded-full bg-[var(--accent)] px-5 py-3 font-display font-bold text-[var(--on-accent)] disabled:opacity-60">
