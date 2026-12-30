@@ -19,3 +19,12 @@ A gamified Indian Polity learning website for UPSC aspirants, built to make Cons
 ## Tech
 
 React + TypeScript client, TypeScript server actions, Drizzle ORM with SQLite migrations in `drizzle/`. Content lives in `client/src/data/` (`content.ts` for lectures/articles/schedules, `pyqs.ts` for the question bank).
+
+## Deploy on Vercel (full backend)
+
+A Vercel-ready version lives in [`vercel/`](./vercel/): Vite + React
+frontend, serverless functions in `vercel/api/`, Neon Postgres for
+per-player progress (anonymous per-browser identity, no signup). Import
+this repo in Vercel with **root directory `vercel`**, add Neon Postgres,
+set `SETUP_SECRET`, deploy, and run the one-time `/api/setup`. Full
+step-by-step and honest limits: [`vercel/README-VERCEL.md`](./vercel/README-VERCEL.md).
